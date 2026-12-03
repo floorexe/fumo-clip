@@ -41,7 +41,7 @@ const THEMES = {
     note: 'GD cube · Didi Clip',
     appName: 'Didi Clip',
     jumpscare: true, // 1 in 10 chance when you switch to it
-    tile: { img: 'img/evan-cube.png', size: 104, veil: 0.6 },
+    tile: { img: 'img/evan-cube.png', size: 150, veil: 0.55 }, // small cube turned 45°, lots of space
     vars: { bg: '#140a1d', bg2: '#1c0d29', bg3: '#281338', bg4: '#361b4a', line: '#47245f', text: '#f8ecf8', muted: '#bea3cb', accent: '#f0b0f0', accent2: '#9c4fcc', accent3: '#f0d8a0' },
   },
   // Didi: grey, with the camel tiled in the background.

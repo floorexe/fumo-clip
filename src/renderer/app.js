@@ -1890,7 +1890,7 @@ function themeSwatchHtml(id, t, current) {
   return `<button class="theme-sw ${id === current ? 'on' : ''}" data-theme="${id}" title="${esc(t.note || t.name)}">
     <div class="tp" style="background:${v.bg}">
       <i class="sb" style="background:${v.bg2}"></i>
-      <i class="mn" style="${t.tile ? `background-image:url('${t.tile.img}');background-size:34px 34px;background-position:center` : `background-image:radial-gradient(${v.p1} 2px, transparent 2.7px), radial-gradient(${v.p2} 1.5px, transparent 2.2px);background-size:16px 16px, 11px 11px;background-position:0 0, 5px 7px`}">
+      <i class="mn" style="${t.tile ? `background-image:url('${t.tile.img}');background-size:${Math.round(t.tile.size * 0.42)}px;background-position:center` : `background-image:radial-gradient(${v.p1} 2px, transparent 2.7px), radial-gradient(${v.p2} 1.5px, transparent 2.2px);background-size:16px 16px, 11px 11px;background-position:0 0, 5px 7px`}">
         <i class="ln" style="background:${v.muted}"></i><i class="dot" style="background:${v.accent}"></i><i class="dot2" style="background:${v.accent3}"></i>
       </i>
     </div>
