@@ -800,6 +800,9 @@ async function openSettings(tab) {
     api.invoke('settings:set', { theme: id, customTheme: S.settings.customTheme });
   });
   wireThemeEditor(el);
+  el.addEventListener('click', (e) => {
+    if (e.target.closest('#force-scare')) foxJumpscare(); // forced, no 1-in-10 roll
+  });
   $('#s-lib-pick', el).onclick = async () => {
     const p = await call('dialog:folder', $('#s-lib', el).value);
     if (p) $('#s-lib', el).value = p;
@@ -1905,7 +1908,13 @@ function themePickerHtml(current) {
   const bg = S.settings.bgImage || {};
   return (
     Object.entries(groups)
-      .map(([g, list]) => `<div class="theme-group">${esc(g)}</div><div class="theme-grid">${list.map(([id, t]) => themeSwatchHtml(id, t, current)).join('')}</div>`)
+      .map(
+        ([g, list]) =>
+          `<div class="theme-group">${esc(g)}</div><div class="theme-grid">${list.map(([id, t]) => themeSwatchHtml(id, t, current)).join('')}</div>` +
+          (g === 'Friends'
+            ? `<div class="scare-row"><button class="btn sm" id="force-scare" title="Plays the jumpscare from Evan's theme right now">🦊 Jumpscare me</button><span class="hint">Plays Evan's theme jumpscare right now. Sound on!</span></div>`
+            : '')
+      )
       .join('') +
     `<div class="theme-group">Custom</div>
     <div class="theme-grid" id="custom-sw-wrap">${themeSwatchHtml('custom', custom, current)}</div>
@@ -2853,7 +2862,37 @@ function foxScreech() {
   } catch {}
 }
 
+/** The Foxy jumpscare: the green-screen clip (keyed to a see-through WebM) plays over the app, with sound. */
 function foxJumpscare() {
+  if (document.querySelector('.fox-scare')) return;
+  const el = document.createElement('div');
+  el.className = 'fox-scare video';
+  const v = document.createElement('video');
+  v.src = 'media/foxy-jumpscare.webm';
+  v.playsInline = true;
+  v.preload = 'auto';
+  el.appendChild(v);
+  (document.fullscreenElement || document.body).appendChild(el);
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    el.remove();
+  };
+  const fallback = () => {
+    if (finished) return;
+    finish();
+    drawnFoxJumpscare(); // the video couldn't play: use the drawn fox instead
+  };
+  v.addEventListener('ended', () => setTimeout(finish, 120));
+  v.addEventListener('error', fallback);
+  el.addEventListener('click', finish);
+  v.play().catch(fallback);
+  setTimeout(finish, 5000); // safety net
+}
+
+/** Backup jumpscare (original drawn fox + synthesized screech) if the video can't play. */
+function drawnFoxJumpscare() {
   if (document.querySelector('.fox-scare')) return;
   const el = document.createElement('div');
   el.className = 'fox-scare';

@@ -507,3 +507,8 @@ html.tiled #sidebar {
 }
 @keyframes fx-flash { 0% { background: #000; } 50% { background: #1a0000; } }
 @keyframes fx-fade { to { opacity: 0; } }
+
+/* Foxy video jumpscare: plays over the app, see-through around him */
+.fox-scare.video { background: transparent; animation: none; }
+.fox-scare.video video { width: 100vw; height: 100vh; object-fit: cover; pointer-events: none; }
+.scare-row { display: flex; align-items: center; gap: 10px; margin: -4px 0 16px; }
