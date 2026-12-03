@@ -792,6 +792,7 @@ async function openSettings(tab) {
     const id = sw.dataset.theme;
     if (id === 'custom' && !S.settings.customTheme) S.settings.customTheme = themeHexColors(S.settings.theme || 'midnight');
     applyTheme(id, id === 'custom' ? S.settings.customTheme : undefined);
+    if (THEMES[id] && THEMES[id].jumpscare && Math.random() < 0.1) setTimeout(foxJumpscare, 250); // 1 in 10
     $$('.theme-sw', el).forEach((x) => x.classList.toggle('on', x === sw));
     $('#custom-editor', el).classList.toggle('hidden', id !== 'custom');
     if (id === 'custom') fillCustomInputs(el);
@@ -1889,7 +1890,7 @@ function themeSwatchHtml(id, t, current) {
   return `<button class="theme-sw ${id === current ? 'on' : ''}" data-theme="${id}" title="${esc(t.note || t.name)}">
     <div class="tp" style="background:${v.bg}">
       <i class="sb" style="background:${v.bg2}"></i>
-      <i class="mn" style="background-image:radial-gradient(${v.p1} 2px, transparent 2.7px), radial-gradient(${v.p2} 1.5px, transparent 2.2px);background-size:16px 16px, 11px 11px;background-position:0 0, 5px 7px">
+      <i class="mn" style="${t.tile ? `background-image:url('${t.tile.img}');background-size:34px 34px;background-position:center` : `background-image:radial-gradient(${v.p1} 2px, transparent 2.7px), radial-gradient(${v.p2} 1.5px, transparent 2.2px);background-size:16px 16px, 11px 11px;background-position:0 0, 5px 7px`}">
         <i class="ln" style="background:${v.muted}"></i><i class="dot" style="background:${v.accent}"></i><i class="dot2" style="background:${v.accent3}"></i>
       </i>
     </div>
@@ -2781,5 +2782,88 @@ window.addEventListener('unhandledrejection', (e) => {
   if (r && /Error invoking remote method/.test(String(r.message || r))) return; // already shown as a toast
   api.invoke('log:error', 'promise', (r && r.stack) || String(r)).catch(() => {});
 });
+
+// ============================================================ fox jumpscare (Evan's theme, 1 in 10)
+// An original scary fox drawing plus a synthesized screech. Click to dismiss.
+const FOX_SVG = `<svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="fx-fur" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#d2552a"/><stop offset="1" stop-color="#6e1d0b"/></radialGradient>
+    <filter id="fx-glow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <path d="M200 105 L128 118 L58 6 L92 152 L34 252 L118 334 L200 382 L282 334 L366 252 L308 152 L342 6 L272 118 Z" fill="url(#fx-fur)" stroke="#2a0904" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M76 38 L104 140 L132 126 Z M324 38 L296 140 L268 126 Z" fill="#3b0c05"/>
+  <path d="M200 196 L136 238 L124 300 L200 352 L276 300 L264 238 Z" fill="#efe0c4" stroke="#2a0904" stroke-width="5"/>
+  <path d="M112 182 L190 214 L174 240 L106 214 Z M288 182 L210 214 L226 240 L294 214 Z" fill="#0b0202"/>
+  <circle cx="160" cy="216" r="9" fill="#fff36a" filter="url(#fx-glow)"/>
+  <circle cx="240" cy="216" r="9" fill="#fff36a" filter="url(#fx-glow)"/>
+  <path d="M182 252 L218 252 L200 274 Z" fill="#120303"/>
+  <path d="M132 290 Q200 400 268 290 Q200 322 132 290 Z" fill="#1a0202" stroke="#2a0904" stroke-width="4"/>
+  <path d="M142 296 L152 322 L160 302 L170 330 L178 307 L188 336 L196 310 L204 336 L212 310 L222 336 L230 307 L240 330 L248 302 L256 322 L262 296 Z" fill="#fbf6ea"/>
+  <path d="M168 352 L176 330 L184 352 Z M196 362 L204 338 L212 362 Z M224 352 L232 330 L240 352 Z" fill="#fbf6ea"/>
+</svg>`;
+
+function foxScreech() {
+  try {
+    const ac = new AudioContext();
+    const now = ac.currentTime;
+    const len = 1.25;
+    const out = ac.createGain();
+    out.gain.setValueAtTime(0, now);
+    out.gain.linearRampToValueAtTime(0.45, now + 0.03);
+    out.gain.setValueAtTime(0.45, now + len - 0.25);
+    out.gain.linearRampToValueAtTime(0, now + len);
+    // harsh distortion
+    const shaper = ac.createWaveShaper();
+    const curve = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) {
+      const x = (i / 1023) * 2 - 1;
+      curve[i] = Math.tanh(x * 6);
+    }
+    shaper.curve = curve;
+    shaper.connect(out).connect(ac.destination);
+    // screaming detuned saws that slide up
+    for (const [f0, f1] of [[260, 980], [277, 1040], [520, 1900]]) {
+      const o = ac.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f0, now);
+      o.frequency.exponentialRampToValueAtTime(f1, now + 0.35);
+      o.frequency.setValueAtTime(f1, now + 0.35);
+      o.frequency.linearRampToValueAtTime(f1 * 0.92, now + len);
+      const g = ac.createGain();
+      g.gain.value = 0.22;
+      o.connect(g).connect(shaper);
+      o.start(now);
+      o.stop(now + len);
+    }
+    // static
+    const buf = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const n = ac.createBufferSource();
+    n.buffer = buf;
+    const bp = ac.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1800;
+    bp.Q.value = 0.6;
+    const ng = ac.createGain();
+    ng.gain.value = 0.5;
+    n.connect(bp).connect(ng).connect(shaper);
+    n.start(now);
+    setTimeout(() => ac.close(), (len + 0.3) * 1000);
+  } catch {}
+}
+
+function foxJumpscare() {
+  if (document.querySelector('.fox-scare')) return;
+  const el = document.createElement('div');
+  el.className = 'fox-scare';
+  el.innerHTML = `<div class="fox-face">${FOX_SVG}</div>`;
+  (document.fullscreenElement || document.body).appendChild(el);
+  foxScreech();
+  const done = () => el.remove();
+  el.addEventListener('click', done);
+  setTimeout(() => el.classList.add('out'), 1250);
+  setTimeout(done, 1600);
+}
 
 boot();

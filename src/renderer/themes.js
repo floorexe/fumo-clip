@@ -32,7 +32,37 @@ const THEMES = {
   patchouli: { group: 'Touhou', name: 'Patchouli', note: 'Library of moonlight', vars: { bg: '#120f1a', bg2: '#191524', bg3: '#211c30', bg4: '#2b243d', line: '#332b48', text: '#efe9fb', muted: '#a79cc0', accent: '#b48cff', accent2: '#9466f0', accent3: '#ff9ad5', p1: 'rgba(180,140,255,.09)', p2: 'rgba(255,154,213,.05)' } },
   koishi: { group: 'Touhou', name: 'Koishi', note: 'Closed third eye', vars: { bg: '#0f1410', bg2: '#151c17', bg3: '#1c251f', bg4: '#253129', line: '#2c3a31', text: '#eef6ef', muted: '#9db1a2', accent: '#8be08a', accent2: '#5fc35f', accent3: '#ffd86b', 'on-accent': '#0d260d', p1: 'rgba(139,224,138,.08)', p2: 'rgba(190,120,255,.07)' } },
   sanae: { group: 'Touhou', name: 'Sanae', note: 'Wind priestess', vars: { bg: '#0e1517', bg2: '#141d20', bg3: '#1a262a', bg4: '#223236', line: '#29393e', text: '#eaf6f5', muted: '#93aeae', accent: '#49d6a8', accent2: '#23b688', accent3: '#5ea8ff', p1: 'rgba(73,214,168,.08)', p2: 'rgba(94,168,255,.08)' } },
+
+  // ---------- Friends (these also rename the app to Didi Clip) ----------
+  // Evan's GD cube: dark purple, pink outline, gold points. The cube itself is tiled in the background.
+  evan: {
+    group: 'Friends',
+    name: "Evan's theme",
+    note: 'GD cube · Didi Clip',
+    appName: 'Didi Clip',
+    jumpscare: true, // 1 in 10 chance when you switch to it
+    tile: { img: 'img/evan-cube.png', size: 104, veil: 0.6 },
+    vars: { bg: '#140a1d', bg2: '#1c0d29', bg3: '#281338', bg4: '#361b4a', line: '#47245f', text: '#f8ecf8', muted: '#bea3cb', accent: '#f0b0f0', accent2: '#9c4fcc', accent3: '#f0d8a0' },
+  },
+  // Didi: grey, with the camel tiled in the background.
+  didi: {
+    group: 'Friends',
+    name: 'Didi theme',
+    note: 'Camel · Didi Clip',
+    appName: 'Didi Clip',
+    tile: { img: 'img/didi-camel.png', size: 124, veil: 0.7 },
+    vars: { bg: '#1e1f22', bg2: '#25262a', bg3: '#2d2f33', bg4: '#383a3f', line: '#44474d', text: '#eceef1', muted: '#a3a8b1', accent: '#bcc4cf', accent2: '#6c7581', accent3: '#d9dde3' },
+  },
 };
+
+const APP_NAME = 'Fumo Clip';
+/** Show the theme's app name (Didi Clip for the Friends themes) in the sidebar and window title. */
+function applyAppName(name) {
+  const n = name || APP_NAME;
+  const el = document.getElementById('brand-name');
+  if (el) el.textContent = n;
+  document.title = n;
+}
 
 // ---------- custom theme: you pick the main colours, the rest is worked out ----------
 const CUSTOM_KEYS = [
@@ -117,6 +147,16 @@ function applyTheme(id, custom) {
   root.style.colorScheme = t.light ? 'light' : 'dark';
   root.dataset.theme = id === 'custom' || THEMES[id] ? id : 'midnight';
   root.classList.toggle('patterned', vars.p1 !== 'transparent');
+  // a picture repeated across the background (Friends themes)
+  root.classList.toggle('tiled', !!t.tile);
+  if (t.tile) {
+    root.style.setProperty('--tile-img', `url("${new URL(t.tile.img, location.href).href}")`);
+    root.style.setProperty('--tile-size', t.tile.size + 'px');
+    root.style.setProperty('--tile-half', t.tile.size / 2 + 'px');
+    root.style.setProperty('--tile-veil', String(t.tile.veil ?? 0.75));
+  }
+  root.dataset.appName = t.appName || APP_NAME;
+  applyAppName(t.appName);
   try {
     if (window.api && /^#[0-9a-f]{6}$/i.test(vars.bg) && /^#[0-9a-f]{6}$/i.test(vars.text)) {
       window.api.invoke('window:titlebar', { color: vars.bg, symbolColor: vars.text });
@@ -132,6 +172,7 @@ try {
   applyTheme(localStorage.theme || 'midnight');
 } catch {}
 document.addEventListener('DOMContentLoaded', () => {
+  applyAppName(document.documentElement.dataset.appName);
   try {
     applyBackground(JSON.parse(localStorage.bgImage || 'null'));
   } catch {}
