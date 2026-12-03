@@ -555,6 +555,16 @@ handle('dialog:image', async () => {
 
 // ---------------- window chrome / app info ----------------
 const HEX = /^#[0-9a-f]{6}$/i;
+// Friends themes swap the app icon (window, taskbar, tray) for their picture.
+const THEME_ICONS = { evan: 'evan-icon.png', didi: 'didi-icon.png' };
+handle('window:icon', (themeId) => {
+  const file = THEME_ICONS[themeId] ? path.join(RENDERER, 'img', THEME_ICONS[themeId]) : ICON;
+  const img = nativeImage.createFromPath(file);
+  if (img.isEmpty()) return false;
+  if (win && !win.isDestroyed()) win.setIcon(img);
+  if (tray) tray.setImage(img.resize({ width: 16, height: 16, quality: 'best' }));
+  return true;
+});
 handle('window:titlebar', (o) => {
   if (!win || win.isDestroyed() || !o || !HEX.test(o.color) || !HEX.test(o.symbolColor)) return false;
   try {

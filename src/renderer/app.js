@@ -748,6 +748,7 @@ async function openSettings(tab) {
     <div class="set-section" data-tab="help"><h3>Help</h3>
       <div class="set-note">Something broken or confusing? Send a report: it opens a filled-in issue on the Fumo Clip GitHub page, with the app version and recent errors (your username and folders blanked out).</div>
       <div class="set-row"><button class="btn primary" id="s-report">Report a problem…</button></div>
+      <div class="set-row scare-spot"><button class="btn ghost sm" id="force-scare">Don't press this</button></div>
     </div>
     <div class="set-section" data-tab="storage"><h3>Storage</h3>
       <div id="s-disk" class="disk"></div>
@@ -1910,10 +1911,7 @@ function themePickerHtml(current) {
     Object.entries(groups)
       .map(
         ([g, list]) =>
-          `<div class="theme-group">${esc(g)}</div><div class="theme-grid">${list.map(([id, t]) => themeSwatchHtml(id, t, current)).join('')}</div>` +
-          (g === 'Friends'
-            ? `<div class="scare-row"><button class="btn sm" id="force-scare" title="Plays the jumpscare from Evan's theme right now">🦊 Jumpscare me</button><span class="hint">Plays Evan's theme jumpscare right now. Sound on!</span></div>`
-            : '')
+          `<div class="theme-group">${esc(g)}</div><div class="theme-grid">${list.map(([id, t]) => themeSwatchHtml(id, t, current)).join('')}</div>`
       )
       .join('') +
     `<div class="theme-group">Custom</div>

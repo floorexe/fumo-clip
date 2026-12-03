@@ -40,6 +40,7 @@ const THEMES = {
     name: "Evan's theme",
     note: 'GD cube · Didi Clip',
     appName: 'Didi Clip',
+    logo: 'img/evan-icon.png', // app logo + window/taskbar/tray icon while this theme is on
     jumpscare: true, // 1 in 10 chance when you switch to it
     tile: { img: 'img/evan-cube.png', size: 150, veil: 0.55 }, // small cube turned 45°, lots of space
     vars: { bg: '#140a1d', bg2: '#1c0d29', bg3: '#281338', bg4: '#361b4a', line: '#47245f', text: '#f8ecf8', muted: '#bea3cb', accent: '#f0b0f0', accent2: '#9c4fcc', accent3: '#f0d8a0' },
@@ -50,6 +51,7 @@ const THEMES = {
     name: 'Didi theme',
     note: 'Camel · Didi Clip',
     appName: 'Didi Clip',
+    logo: 'img/didi-icon.png',
     tile: { img: 'img/didi-camel.png', size: 124, veil: 0.7 },
     vars: { bg: '#1e1f22', bg2: '#25262a', bg3: '#2d2f33', bg4: '#383a3f', line: '#44474d', text: '#eceef1', muted: '#a3a8b1', accent: '#bcc4cf', accent2: '#6c7581', accent3: '#d9dde3' },
   },
@@ -62,6 +64,13 @@ function applyAppName(name) {
   const el = document.getElementById('brand-name');
   if (el) el.textContent = n;
   document.title = n;
+}
+/** Swap the sidebar logo for the theme's picture (or back to the normal logo). */
+function applyLogo(src) {
+  const el = document.querySelector('.brand .logo');
+  if (!el) return;
+  el.classList.toggle('img', !!src);
+  el.style.backgroundImage = src ? `url("${new URL(src, location.href).href}")` : '';
 }
 
 // ---------- custom theme: you pick the main colours, the rest is worked out ----------
@@ -156,11 +165,14 @@ function applyTheme(id, custom) {
     root.style.setProperty('--tile-veil', String(t.tile.veil ?? 0.75));
   }
   root.dataset.appName = t.appName || APP_NAME;
+  root.dataset.logo = t.logo || '';
   applyAppName(t.appName);
+  applyLogo(t.logo);
   try {
     if (window.api && /^#[0-9a-f]{6}$/i.test(vars.bg) && /^#[0-9a-f]{6}$/i.test(vars.text)) {
       window.api.invoke('window:titlebar', { color: vars.bg, symbolColor: vars.text });
     }
+    if (window.api) window.api.invoke('window:icon', t.logo ? root.dataset.theme : null);
   } catch {}
   try {
     localStorage.theme = root.dataset.theme;
@@ -173,6 +185,7 @@ try {
 } catch {}
 document.addEventListener('DOMContentLoaded', () => {
   applyAppName(document.documentElement.dataset.appName);
+  applyLogo(document.documentElement.dataset.logo);
   try {
     applyBackground(JSON.parse(localStorage.bgImage || 'null'));
   } catch {}

@@ -512,3 +512,9 @@ html.tiled #sidebar {
 .fox-scare.video { background: transparent; animation: none; }
 .fox-scare.video video { width: 100vw; height: 100vh; object-fit: cover; pointer-events: none; }
 .scare-row { display: flex; align-items: center; gap: 10px; margin: -4px 0 16px; }
+
+/* theme logo picture (Friends themes) */
+.logo.img { background: center / contain no-repeat; border-radius: 0; }
+.logo.img::after { display: none; }
+.scare-spot { margin-top: 28px; opacity: .55; }
+.scare-spot:hover { opacity: 1; }
