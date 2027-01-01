@@ -79,6 +79,17 @@
           <div id="stage" class="stage">
             <video id="video" preload="auto" playsinline></video>
             <div id="stage-msg" class="stage-msg hidden"></div>
+            <div id="fs-bar" class="fs-bar">
+              <input id="fs-seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in clip" />
+              <div class="fs-row">
+                <button id="fs-play" class="icon-btn big" title="Play/Pause (Space)"><i data-icon="play"></i></button>
+                <span id="fs-time" class="time">0:00 / 0:00</span>
+                <span class="fs-gap"></span>
+                <button id="fs-mute" class="icon-btn" title="Mute (M)"><i data-icon="vol"></i></button>
+                <input id="fs-vol" type="range" min="0" max="100" value="100" aria-label="Volume" />
+                <button id="fs-exit" class="icon-btn" title="Exit fullscreen (F or Esc)"><i data-icon="full"></i></button>
+              </div>
+            </div>
           </div>
           <aside class="side-col">
             <div class="panel">

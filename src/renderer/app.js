@@ -1184,6 +1184,10 @@ function startRaf() {
     $('.tl-playhead').style.left = pct(t) + '%';
     if (P.zoom > 1 && !video.paused && !P.dragging) followPlayhead(t);
     $('#c-time').textContent = `${fmtDur(t, true)} / ${fmtDur(dur(), true)}`;
+    if (document.fullscreenElement) {
+      $('#fs-time').textContent = `${fmtDur(t)} / ${fmtDur(dur())}`;
+      $('#fs-seek').value = dur() ? (t / dur()) * 1000 : 0;
+    }
     // keep playback inside the trimmed part
     if (S.trim && !video.paused && !P.dragging && t >= S.trim.out - 0.01) {
       if ($('#c-loop').checked) video.currentTime = S.trim.in;
@@ -1608,7 +1612,7 @@ function wirePlayer() {
   }
 
   // transport
-  const playIcon = () => ($('#c-play').innerHTML = icon(video.paused ? 'play' : 'pause'));
+  const playIcon = () => ($('#c-play').innerHTML = $('#fs-play').innerHTML = icon(video.paused ? 'play' : 'pause'));
   video.addEventListener('play', playIcon);
   video.addEventListener('pause', playIcon);
   video.addEventListener('click', togglePlay);
@@ -1625,6 +1629,7 @@ function wirePlayer() {
   $('#c-cut').onclick = () => S.current && openProcess([S.current.id], 'cut');
   $('#i-compress').onclick = () => S.current && openProcess([S.current.id], 'compress');
   $('#c-full').onclick = toggleFull;
+  wireFullscreen();
   $('#c-vol').oninput = (e) => {
     mixer.masterVolume = e.target.value / 100;
     mixer.masterMuted = false;
@@ -1764,12 +1769,40 @@ function wirePlayer() {
 }
 
 function renderMute() {
-  $('#c-mute').innerHTML = icon(mixer.masterMuted || mixer.masterVolume === 0 ? 'volOff' : 'vol');
+  $('#c-mute').innerHTML = $('#fs-mute').innerHTML = icon(mixer.masterMuted || mixer.masterVolume === 0 ? 'volOff' : 'vol');
+  $('#c-vol').value = $('#fs-vol').value = Math.round(mixer.masterVolume * 100);
 }
 
 function toggleFull() {
   if (document.fullscreenElement) document.exitFullscreen();
-  else $('#player-view').requestFullscreen();
+  else $('#stage').requestFullscreen(); // only the clip, not the whole player page
+}
+
+// ---- the clip's own controls while fullscreen (they hide when the mouse is still)
+function wireFullscreen() {
+  const stage = $('#stage');
+  const bar = $('#fs-bar');
+  let timer = 0;
+  const wake = () => {
+    stage.classList.remove('idle');
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (document.fullscreenElement === stage && !video.paused && !bar.matches(':hover')) stage.classList.add('idle');
+    }, 2200);
+  };
+  for (const ev of ['mousemove', 'mousedown']) stage.addEventListener(ev, wake);
+  for (const ev of ['play', 'pause']) video.addEventListener(ev, wake);
+  document.addEventListener('fullscreenchange', wake);
+  $('#fs-play').onclick = togglePlay;
+  $('#fs-exit').onclick = toggleFull;
+  $('#fs-mute').onclick = () => $('#c-mute').click();
+  $('#fs-vol').oninput = (e) => {
+    $('#c-vol').value = e.target.value;
+    $('#c-vol').dispatchEvent(new Event('input'));
+  };
+  $('#fs-seek').oninput = (e) => seek((e.target.value / 1000) * dur());
+  // let Space, arrows and F keep working after a slider was used
+  for (const id of ['#fs-seek', '#fs-vol']) $(id).addEventListener('change', (e) => e.target.blur());
 }
 
 // ============================================================ fullscreen: keep popups visible
